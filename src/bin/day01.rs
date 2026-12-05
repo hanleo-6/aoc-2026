@@ -3,8 +3,8 @@ use std::collections::HashMap;
 fn main() {
     let input_path = "inputs/day01.txt";
 
-    let input = std::fs::read_to_string(input_path)
-        .expect("Should have been able to read the input file");
+    let input =
+        std::fs::read_to_string(input_path).expect("Should have been able to read the input file");
 
     let ans1 = part1(&input);
     let ans2 = part2(&input);
@@ -53,15 +53,13 @@ fn part2(input: &str) -> i64 {
     return ans;
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn example_works() {
-        let example =
-            "57
+        let example = "57
             57
             55
             57

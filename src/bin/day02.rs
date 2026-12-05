@@ -3,8 +3,8 @@ use std::collections::HashMap;
 fn main() {
     let input_path = "inputs/day02.txt";
 
-    let input = std::fs::read_to_string(input_path)
-        .expect("Should have been able to read the input file");
+    let input =
+        std::fs::read_to_string(input_path).expect("Should have been able to read the input file");
 
     let program = input.trim();
     let ans1 = part1(&program);
@@ -22,11 +22,11 @@ fn colour_map(colour: char) -> i64 {
         'g' => 4,
         'b' => 5,
         'v' => 6,
-        _   => -1,
-    }
+        _ => -1,
+    };
 }
 
-const NUM_COLOURS : i64 = 6;
+const NUM_COLOURS: i64 = 6;
 
 fn part1(program: &str) -> i64 {
     let mut ans = 0;
@@ -51,8 +51,10 @@ fn part2(program: &str) -> i64 {
         *count_map.entry(colour).or_insert(0) += 1;
     }
     for colour in "rvbgyo".chars() {
-        new_program.push_str(&std::iter::repeat_n(colour, count_map.get(&colour).copied().unwrap_or(0))
-                             .collect::<String>());
+        new_program.push_str(
+            &std::iter::repeat_n(colour, count_map.get(&colour).copied().unwrap_or(0))
+                .collect::<String>(),
+        );
     }
 
     return part1(&new_program);
