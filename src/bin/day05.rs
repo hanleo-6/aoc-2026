@@ -1,5 +1,52 @@
 use std::collections::HashSet;
 
+enum Button {
+    Append(i64),
+    Mult(i64),
+    Div(i64),
+    Replace(String, String),
+    Oct,
+    Bksp,
+}
+
+impl Button {
+    fn parse(input: &str) -> Self {
+        let inner = input.trim_matches(['[', ']']);
+        match inner {
+            "oct" => Button::Oct,
+            "bksp" => Button::Bksp,
+            _ => {
+                if let Some(rest) = inner.strip_prefix('*') {
+                    Button::Mult(rest.parse().unwrap())
+                } else if let Some(rest) = inner.strip_prefix('/') {
+                    Button::Div(rest.parse().unwrap())
+                } else if let Some((from, to)) = inner.split_once("->") {
+                    Button::Replace(from.to_string(), to.to_string())
+                } else if let Ok(n) = inner.parse::<i64>() {
+                    Button::Append(n)
+                } else {
+                    panic!("invalid button type: {input}")
+                }
+            }
+        }
+    }
+
+    fn apply(&self, display: i64) -> i64 {
+        match self {
+            Button::Append(n) => display * 10 + n,
+            Button::Mult(n) => display * n,
+            Button::Div(n) => display / n,
+            Button::Replace(from, to) => display
+                .to_string()
+                .replace(from, to)
+                .parse::<i64>()
+                .unwrap(),
+            Button::Oct => format!("{display:o}").parse::<i64>().unwrap(),
+            Button::Bksp => display / 10,
+        }
+    }
+}
+
 fn main() {
     let input_path = "inputs/day05.txt";
 
@@ -7,114 +54,52 @@ fn main() {
         std::fs::read_to_string(input_path).expect("Should have been able to read the input file");
 
     let input = input.trim();
-    let display1 = part1(&input);
-    let display2 = part2(&input);
+    let display1 = part1(input);
+    let display2 = part2(input);
 
     println!("Part 1: {display1}");
     println!("Part 2: {display2}");
 }
 
-fn append(val: i64, display: &mut i64) {
-    let mut s = display.to_string();
-    s += &val.to_string();
-    *display = s.parse::<i64>().unwrap();
+fn parse_buttons(input: &str) -> Vec<Button> {
+    input.split_whitespace().map(Button::parse).collect()
 }
 
-fn mult(val: &str, display: &mut i64) {
-    *display *= val.parse::<i64>().unwrap();
-}
-
-fn div(val: &str, display: &mut i64) {
-    *display /= val.parse::<i64>().unwrap();
-}
-
-fn replace(from: &str, to: &str, display: &mut i64) {
-    let mut s = display.to_string();
-    s = s.replace(from, to);
-    *display = s.parse::<i64>().unwrap();
-}
-
-fn convert_to_octal(display: &mut i64) {
-    *display = format!("{display:o}").parse::<i64>().unwrap();
-}
-
-fn bksp(display: &mut i64) {
-    let mut s = display.to_string();
-    s.remove(s.len() - 1);
-    if s.len() <= 0 {
-        *display = 0;
+fn press(buttons: &[Button], display: i64, seen: &mut HashSet<i64>, count: usize) {
+    if count == 0 {
         return;
     }
-    *display = s.parse::<i64>().unwrap();
-}
-
-fn apply_button(input: &str, display: &mut i64) {
-    let inner = input.trim_matches(['[', ']']);
-
-    match inner {
-        "oct" => convert_to_octal(display),
-        "bksp" => bksp(display),
-        _ => {
-            if let Some(rest) = inner.strip_prefix('*') {
-                mult(rest, display);
-            } else if let Some(rest) = inner.strip_prefix('/') {
-                div(rest, display);
-            } else if let Some((from, to)) = inner.split_once("->") {
-                replace(from, to, display);
-            } else if let Ok(n) = inner.parse::<i64>() {
-                append(n, display);
-            }
-        }
+    for button in buttons {
+        let next = button.apply(display);
+        let _ = seen.insert(next);
+        press(buttons, next, seen, count - 1);
     }
 }
 
-fn press(input: &str, display: &mut i64, seen: &mut HashSet<i64>, count: i64) -> i64 {
-    let mut ans = 0;
-    if count == 0 {
-        return ans;
-    }
-    for button in input.split(' ') {
-        let old_display = display.clone();
-        apply_button(button, display);
-        if !seen.contains(display) {
-            ans += *display;
-            seen.insert(*display);
-        }
-        ans += press(input, display, seen, count - 1);
-        *display = old_display;
-    }
-    ans
-}
-
-fn press_while_compiling(input: &str, display: &mut i64, seen: &mut HashSet<i64>) -> i64 {
-    let mut ans = 0;
-    for button in input.split(' ') {
-        let old_display = display.clone();
-        apply_button(button, display);
-        if *display > 9999 {
-            *display = old_display;
+fn press_while_compiling(buttons: &[Button], display: i64, seen: &mut HashSet<i64>) {
+    for button in buttons {
+        let next = button.apply(display);
+        if next > 9999 {
             continue;
         }
-        if !seen.contains(display) {
-            ans += *display;
-            seen.insert(*display);
-            ans += press_while_compiling(input, display, seen);
+        if seen.insert(next) {
+            press_while_compiling(buttons, next, seen);
         }
-        *display = old_display;
     }
-    ans
 }
 
 fn part1(input: &str) -> i64 {
-    let mut ans: i64 = 0;
-    ans = press(input, &mut ans, &mut HashSet::new(), 3);
-    ans
+    let buttons = parse_buttons(input);
+    let mut seen: HashSet<i64> = HashSet::new();
+    press(&buttons, 0, &mut seen, 3);
+    seen.iter().sum()
 }
 
 fn part2(input: &str) -> i64 {
-    let mut ans: i64 = 0;
-    ans = press_while_compiling(input, &mut ans, &mut HashSet::new());
-    ans
+    let buttons = parse_buttons(input);
+    let mut seen: HashSet<i64> = HashSet::new();
+    press_while_compiling(&buttons, 0, &mut seen);
+    seen.iter().sum()
 }
 
 #[cfg(test)]
